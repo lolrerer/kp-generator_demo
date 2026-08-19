@@ -283,7 +283,53 @@
     .total {
       display: none;
     }
+.info-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 
+    padding: 9px 16px;
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    border-radius: 10px;
+
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: #fff;
+
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+
+    cursor: pointer;
+
+    box-shadow:
+        0 4px 12px rgba(37, 99, 235, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        background 0.2s ease;
+}
+
+.info-btn:hover {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+
+    transform: translateY(-2px);
+
+    box-shadow:
+        0 7px 18px rgba(37, 99, 235, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.info-btn:active {
+    transform: translateY(0);
+    box-shadow:
+        0 3px 8px rgba(37, 99, 235, 0.25);
+}
+
+.info-btn::first-letter {
+    font-size: 16px;
+}
     .download-btn {
       margin-top: 20px;
       width: 100%;
