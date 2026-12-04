@@ -11,7 +11,6 @@ import PizZip from "pizzip";
 import ImageModule from "docxtemplater-image-module-free";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import nodemailer from "nodemailer";
 
 console.log("✅ ProposalPro server is running");
 
@@ -61,12 +60,37 @@ function findUserByEmail(email) {
   return loadUsers().find((u) => u.email === email);
 }
 
-const mailer = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: Number(process.env.SMTP_PORT || 587),
-  secure: Number(process.env.SMTP_PORT) === 465,
-  auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-});
+// Відправка пошти через HTTP API Brevo (працює на безкоштовному Render,
+// бо йде через HTTPS, а не через SMTP-порти, які Render блокує).
+const BREVO_API_KEY = process.env.BREVO_API_KEY;
+const MAIL_FROM_EMAIL = process.env.MAIL_FROM_EMAIL; // має бути підтверджений у Brevo
+const MAIL_FROM_NAME = process.env.MAIL_FROM_NAME || "ProposalPro";
+
+const mailer = {
+  async sendMail({ to, subject, html }) {
+    if (!BREVO_API_KEY || !MAIL_FROM_EMAIL) {
+      throw new Error("BREVO_API_KEY або MAIL_FROM_EMAIL не задані");
+    }
+    const resp = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "api-key": BREVO_API_KEY,
+        "content-type": "application/json",
+        accept: "application/json",
+      },
+      body: JSON.stringify({
+        sender: { name: MAIL_FROM_NAME, email: MAIL_FROM_EMAIL },
+        to: [{ email: to }],
+        subject,
+        htmlContent: html,
+      }),
+    });
+    if (!resp.ok) {
+      const text = await resp.text();
+      throw new Error(`Brevo ${resp.status}: ${text}`);
+    }
+  },
+};
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -534,4 +558,3 @@ const server = app.listen(PORT, () => {
 server.on("error", (err) => {
   console.error("❌ SERVER ERROR:", err);
 });
- 
