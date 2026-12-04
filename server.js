@@ -12,7 +12,7 @@ import ImageModule from "docxtemplater-image-module-free";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
-console.log("✅ ProposalPro server is running");
+console.log("✅ OfferDesk server is running");
 
 const app = express();
 
@@ -32,7 +32,18 @@ if (!JWT_SECRET) {
   process.exit(1);
 }
 
-app.use(cors({ origin: process.env.FRONTEND_URL || true }));
+// CORS: у заголовку Origin браузер надсилає адресу без "/" в кінці та без шляху,
+// тому беремо з FRONTEND_URL лише origin (інакше слеш у кінці ламає всі запити).
+let corsOrigin = true;
+if (process.env.FRONTEND_URL) {
+  try {
+    corsOrigin = new URL(process.env.FRONTEND_URL).origin;
+  } catch {
+    console.error("❌ FRONTEND_URL має бути повною адресою, наприклад https://site.vercel.app");
+    process.exit(1);
+  }
+}
+app.use(cors({ origin: corsOrigin }));
 app.use(express.json({ limit: "20mb" }));
 
 const TEMPLATE_PATH = path.join(__dirname, "templates", "template.docx");
@@ -64,7 +75,7 @@ function findUserByEmail(email) {
 // бо йде через HTTPS, а не через SMTP-порти, які Render блокує).
 const BREVO_API_KEY = process.env.BREVO_API_KEY;
 const MAIL_FROM_EMAIL = process.env.MAIL_FROM_EMAIL; // має бути підтверджений у Brevo
-const MAIL_FROM_NAME = process.env.MAIL_FROM_NAME || "ProposalPro";
+const MAIL_FROM_NAME = process.env.MAIL_FROM_NAME || "OfferDesk";
 
 const mailer = {
   async sendMail({ to, subject, html }) {
@@ -131,7 +142,7 @@ app.post("/register", async (req, res) => {
         await mailer.sendMail({
           from: process.env.SMTP_FROM || process.env.SMTP_USER,
           to: email,
-          subject: "Підтвердіть email — ProposalPro",
+          subject: "Підтвердіть email — OfferDesk",
           html: `<p>Вітаємо!</p>
                  <p>Щоб активувати акаунт, натисніть:
                  <a href="${link}">Підтвердити email</a></p>`,
@@ -232,7 +243,7 @@ app.post("/forgot-password", async (req, res) => {
       await mailer.sendMail({
         from: process.env.SMTP_FROM || process.env.SMTP_USER,
         to: email,
-        subject: "Скидання пароля — ProposalPro",
+        subject: "Скидання пароля — OfferDesk",
         html: `<p>Ви запросили скидання пароля.</p>
                <p><a href="${link.toString()}">Встановити новий пароль</a></p>
                <p>Посилання діє 1 годину. Якщо це були не ви — просто ігноруйте цей лист.</p>`,
@@ -552,7 +563,7 @@ app.post("/generate", requireAuth, async (req, res) => {
 const PORT = process.env.PORT || 3001;
 
 const server = app.listen(PORT, () => {
-  console.log(`🚀 ProposalPro server running on http://localhost:${PORT}`);
+  console.log(`🚀 OfferDesk server running on http://localhost:${PORT}`);
 });
 
 server.on("error", (err) => {
