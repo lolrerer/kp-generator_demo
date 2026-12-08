@@ -9,19 +9,19 @@
 
   <style>
     :root {
-      --bg: #F0EEEA;
+      --bg: #F2F4F7;
       --surface: #FFFFFF;
-      --chip-bg: #E7E2DB;
-      --border: #DDD6CC;
-      --ink: #2B2420;
-      --muted: #7A6F64;
-      --muted-light: #A99E92;
-      --primary: #6E2A3B;
-      --primary-dark: #4F1E2A;
-      --accent: #7C9473;
-      --accent-ink: #1E2A1B;
-      --success: #4C8C5B;
-      --danger: #C1483F;
+      --chip-bg: #E4E8EE;
+      --border: #D5DBE3;
+      --ink: #1B2432;
+      --muted: #5F6B7A;
+      --muted-light: #9AA5B3;
+      --primary: #1F3A5F;
+      --primary-dark: #152A47;
+      --accent: #3E6A8A;
+      --accent-ink: #FFFFFF;
+      --success: #2E7D4F;
+      --danger: #B23A32;
     }
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -72,7 +72,7 @@
       cursor: pointer; white-space: nowrap; transition: .15s; user-select: none;
     }
     .subcategory-pill:hover { background: var(--border); }
-    .subcategory-pill.active { background: var(--accent); color: var(--ink); }
+    .subcategory-pill.active { background: var(--accent); color: #fff; }
 
     .card {
       background: white; border-radius: 20px; overflow: hidden;
@@ -125,14 +125,14 @@
       gap: 6px;
       padding: 10px 16px;
       border-radius: 12px;
-      border: 1.5px solid rgba(110,42,59,0.25);
+      border: 1.5px solid rgba(31,58,95,0.25);
       background: var(--surface);
       color: var(--primary);
       font-size: 14px;
       font-weight: 600;
       font-family: inherit;
       cursor: pointer;
-      box-shadow: 0 2px 8px rgba(110,42,59,0.08);
+      box-shadow: 0 2px 8px rgba(31,58,95,0.08);
       transition: all 0.18s ease;
       white-space: nowrap;
     }
@@ -140,7 +140,7 @@
       background: var(--primary);
       color: white;
       border-color: var(--primary);
-      box-shadow: 0 4px 16px rgba(110,42,59,0.28);
+      box-shadow: 0 4px 16px rgba(31,58,95,0.28);
       transform: translateY(-1px);
     }
     .info-btn:active { transform: translateY(0); }
@@ -156,7 +156,7 @@
     }
     .download-btn:hover { background: var(--primary); color: white; }
 
-    .logo-img { height: 70px; width: auto; max-width: 300px; object-fit: contain; display: block; }
+    .logo-img { height: 56px; width: auto; max-width: 100%; object-fit: contain; display: block; }
 
     .card-actions { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
 
@@ -185,7 +185,7 @@
     /* ── LOGIN / REGISTER ── */
     .login-page { width: 100%; height: 100vh; display: flex; justify-content: center; align-items: center; background: var(--bg); }
     .login-card { width: 380px; background: var(--surface); padding: 40px; border-radius: 18px; box-shadow: 0 15px 40px rgba(0,0,0,.08); text-align: center; }
-    .login-logo { width: 200px; max-width: 100%; margin-bottom: 24px; }
+    .login-logo { width: 270px; max-width: 100%; margin-bottom: 24px; }
     .login-card h2 { color: var(--primary); margin-bottom: 8px; }
     .login-card p { color: var(--muted); margin-bottom: 25px; }
     .login-card input { width: 100%; box-sizing: border-box; padding: 12px; margin-bottom: 15px; border: 1px solid var(--border); border-radius: 10px; font-family: inherit; font-size: 14px; }
@@ -206,7 +206,7 @@
       .right { height: auto; position: static; }
       .search { width: 100%; }
       .topbar { flex-wrap: wrap; }
-      .logo-img { height: 52px; }
+      .logo-img { height: 44px; }
     }
 
     /* ═══════════════ INFO MODAL ═══════════════ */
@@ -215,7 +215,7 @@
       position: fixed;
       inset: 0;
       z-index: 1000;
-      background: rgba(43, 36, 32, 0.5);
+      background: rgba(15, 27, 46, 0.55);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
       align-items: center;
@@ -225,7 +225,7 @@
     .im-overlay.open { display: flex; }
 
     .im-box {
-      background: #1A1210;
+      background: #0F1B2E;
       border-radius: 20px;
       max-width: 540px;
       width: 100%;
@@ -251,11 +251,11 @@
     }
     .im-hdr-icon {
       width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
-      background: rgba(110,42,59,.45);
+      background: rgba(31,58,95,.45);
       display: flex; align-items: center; justify-content: center;
       font-size: 15px;
     }
-    .im-hdr h3 { color: #F5F0EB; font-size: 15px; font-weight: 700; flex: 1; }
+    .im-hdr h3 { color: #F2F5F9; font-size: 15px; font-weight: 700; flex: 1; }
     .im-close {
       width: 28px; height: 28px; border-radius: 7px;
       background: rgba(255,255,255,.08); border: none;
@@ -286,19 +286,19 @@
       width: 36px; height: 36px; border-radius: 9px; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center; font-size: 17px;
     }
-    .ic-r { background: rgba(110,42,59,.35); }
-    .ic-g { background: rgba(124,148,115,.28); }
+    .ic-r { background: rgba(31,58,95,.35); }
+    .ic-g { background: rgba(62,106,138,.28); }
     .ic-s { background: rgba(255,255,255,.07); }
 
-    .im-txt h5 { font-size: 13px; font-weight: 600; color: #F0EBE5; margin-bottom: 2px; }
+    .im-txt h5 { font-size: 13px; font-weight: 600; color: #EDF1F6; margin-bottom: 2px; }
     .im-txt p  { font-size: 12px; color: rgba(255,255,255,.38); line-height: 1.5; }
 
     .im-tag {
       display: inline-block; margin-top: 5px; font-size: 11px;
       font-weight: 600; padding: 2px 9px; border-radius: 20px;
     }
-    .t-r { background: rgba(110,42,59,.4);  color: #E8A0A8; }
-    .t-g { background: rgba(124,148,115,.3); color: #B2C9A8; }
+    .t-r { background: rgba(31,58,95,.4);  color: #A9C4E8; }
+    .t-g { background: rgba(62,106,138,.3); color: #A8C6DE; }
     .t-s { background: rgba(255,255,255,.08); color: rgba(255,255,255,.38); }
 
     .im-cta {
@@ -395,11 +395,11 @@
           </label>
           <label style="display:flex;align-items:center;gap:8px;font-size:14px;">
             <input type="checkbox" id="installmentCheckbox">
-            Коротка розстрочка
+            Пропозиція цінності 1
           </label>
           <label style="display:flex;align-items:center;gap:8px;font-size:14px;">
             <input type="checkbox" id="longInstallmentCheckbox">
-            Довга розстрочка
+            Пропозиція цінності 2
           </label>
           <label style="display:flex;align-items:center;gap:8px;font-size:14px;">
             <input type="checkbox" id="grandTotalCheckbox">
@@ -835,9 +835,9 @@
       const existing = selected.find(p => String(p.ID) === String(product.ID));
       if (existing) {
         existing.quantity = Number(existing.quantity || 1) + 1;
-        if (existing.discount === undefined) existing.discount = 0;
+        if (existing.discount === undefined) existing.discount = "";
       } else {
-        selected.push({ ...product, quantity: 1, discount: 0 });
+        selected.push({ ...product, quantity: 1, discount: "" });
       }
       renderKP();
       renderProducts(window._displayedProducts || products);
@@ -890,8 +890,9 @@
               <div class="kp-qty">Кількість у КП: ${quantity}</div>
               <div class="discount-box">
                 <label>Знижка, %</label>
-                <input type="text" inputmode="decimal" placeholder="0"
-                  value="${p.discount ?? ""}"
+                <input type="text" inputmode="decimal"
+                  value="${(p.discount === undefined || p.discount === null || p.discount === 0) ? "" : p.discount}"
+                  onfocus="this.select()"
                   oninput="updateDiscount(${i}, this.value)"
                   onblur="renderKP()"
                   class="discount-input" />
