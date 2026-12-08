@@ -105,6 +105,9 @@ const mailer = {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const escapeHtml = (str) =>
+  String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
 // ---------------------------------------------------------------------
 // AUTH ROUTES
 // ---------------------------------------------------------------------
@@ -174,6 +177,22 @@ app.get("/verify", (req, res) => {
   user.verified = true;
   user.verifyToken = null;
   saveUsers(users);
+
+  // лист-підтвердження реєстрації (не блокує відповідь, помилка лише в лог)
+  mailer
+    .sendMail({
+      to: user.email,
+      subject: "Реєстрацію підтверджено — OfferDesk",
+      html: `<p>Вітаємо! Ваш акаунт OfferDesk активовано.</p>
+             <p><b>Логін:</b> ${escapeHtml(user.email)}<br>
+             <b>Пароль:</b> той, який ви вказали під час реєстрації.</p>
+             <p>З міркувань безпеки пароль ніде не зберігається у відкритому вигляді
+             і не надсилається поштою. Якщо ви його забули — натисніть
+             «Забули пароль?» на сторінці входу.</p>
+             <p><a href="${FRONTEND_URL}">Перейти до входу</a></p>`,
+    })
+    .catch((e) => console.error("WELCOME MAIL ERROR:", e));
+
   res.redirect(`${FRONTEND_URL}?verified=1`);
 });
 
