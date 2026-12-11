@@ -209,6 +209,51 @@
       .logo-img { height: 44px; }
     }
 
+    /* ── DRAG & DROP ── */
+    .card { cursor: grab; }
+    .card:active { cursor: grabbing; }
+    .card.dragging, .kp-item.dragging { opacity: .4; }
+
+    .kp-item { position: relative; cursor: grab; }
+    .kp-item:active { cursor: grabbing; }
+    .kp-info { padding-right: 18px; }
+
+    .kp-items { border-radius: 14px; transition: background .15s, outline-color .15s; }
+    body.drag-from-catalog .kp-items {
+      outline: 2px dashed var(--accent); outline-offset: 4px;
+      background: rgba(62,106,138,0.06);
+    }
+    body.drag-from-catalog .kp-items.over {
+      outline-color: var(--primary); background: rgba(31,58,95,0.12);
+    }
+
+    body.drag-from-kp .left {
+      outline: 2px dashed var(--danger); outline-offset: -12px;
+      background: rgba(178,58,50,0.04);
+    }
+    body.drag-from-kp .left.over { background: rgba(178,58,50,0.10); }
+
+    .drop-banner {
+      display: none; position: fixed; left: 35%; bottom: 28px; transform: translateX(-50%);
+      z-index: 900; padding: 14px 22px; border-radius: 14px;
+      background: var(--danger); color: #fff; font-size: 15px; font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25); pointer-events: none;
+    }
+    body.drag-from-kp .drop-banner { display: block; }
+
+    .kp-remove-x {
+      position: absolute; top: 8px; right: 8px;
+      width: 24px; height: 24px; border: none; border-radius: 50%;
+      background: var(--chip-bg); color: var(--muted);
+      font-size: 13px; line-height: 1; cursor: pointer; transition: .15s;
+    }
+    .kp-remove-x:hover { background: var(--danger); color: #fff; }
+
+    .kp-qty-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .qty-btn-sm { width: 26px; height: 26px; border-radius: 8px; font-size: 16px; line-height: 1; }
+    .kp-qty-num { min-width: 22px; text-align: center; font-weight: 700; color: var(--success); }
+    .kp-qty-label { font-size: 13px; color: var(--muted); }
+
     /* ═══════════════ INFO MODAL ═══════════════ */
     .im-overlay {
       display: none;
@@ -342,6 +387,7 @@
 
   <!-- APP -->
   <div id="app" style="display:none;">
+    <div class="drop-banner" id="dropBanner">🗑 Відпустіть тут, щоб прибрати товар із КП</div>
     <div class="container">
 
       <!-- LEFT -->
@@ -410,7 +456,7 @@
         </div>
 
         <div class="kp-items" id="kpItems">
-          <div class="empty">Товари ще не додані</div>
+          <div class="empty">Товари ще не додані.<br>Перетягніть сюди картку товару або натисніть «+».</div>
         </div>
 
         <div class="total" id="total">Загалом: 0 UAH</div>
@@ -807,8 +853,8 @@
         const existing = selected.find(s => String(s.ID) === String(p.ID));
         const qty = existing ? existing.quantity : 0;
         el.innerHTML += `
-          <div class="card">
-            <img src="${p.Photo}" />
+          <div class="card" draggable="true" data-id="${attrEsc(p.ID)}" ondragstart="startDrag(event,'catalog')">
+            <img src="${p.Photo}" draggable="false" />
             <div class="card-body">
               <div class="title">${p.Name}</div>
               <div class="desc">${p.Description || ""}</div>
@@ -864,7 +910,7 @@
       const el = document.getElementById("kpItems");
       const totalEl = document.getElementById("total");
       if (selected.length === 0) {
-        el.innerHTML = `<div class="empty">Товари ще не додані</div>`;
+        el.innerHTML = `<div class="empty">Товари ще не додані.<br>Перетягніть сюди картку товару або натисніть «+».</div>`;
         if (totalEl) totalEl.innerHTML = "Загалом: 0 UAH";
         return;
       }
@@ -878,8 +924,9 @@
         const itemTotal = priceWithDiscount * quantity;
         total += itemTotal;
         el.innerHTML += `
-          <div class="kp-item">
-            <img src="${p.Photo}" />
+          <div class="kp-item" draggable="true" data-id="${attrEsc(p.ID)}" ondragstart="startDrag(event,'kp')">
+            <button class="kp-remove-x" title="Видалити з КП" onclick="removeProduct(${i})">✕</button>
+            <img src="${p.Photo}" draggable="false" />
             <div class="kp-info">
               <div class="kp-name">${p.Name}</div>
               <div>${p.Country}</div>
@@ -887,19 +934,24 @@
                 ${formatPrice(price)}
                 ${discount > 0 ? `<div class="kp-discount-price">${formatPrice(priceWithDiscount)} зі знижкою</div>` : ""}
               </div>
-              <div class="kp-qty">Кількість у КП: ${quantity}</div>
+              <div class="kp-qty-row">
+                <button class="qty-btn qty-btn-sm" onclick="changeQty(${i}, -1)">−</button>
+                <span class="kp-qty-num">${quantity}</span>
+                <button class="qty-btn qty-btn-sm" onclick="changeQty(${i}, 1)">+</button>
+                <span class="kp-qty-label">шт.</span>
+              </div>
               <div class="discount-box">
                 <label>Знижка, %</label>
                 <input type="text" inputmode="decimal"
                   value="${(p.discount === undefined || p.discount === null || p.discount === 0) ? "" : p.discount}"
+                  onmousedown="this.closest('.kp-item').draggable=false"
                   onfocus="this.select()"
                   oninput="updateDiscount(${i}, this.value)"
                   onblur="renderKP()"
                   class="discount-input" />
                 <span>%</span>
               </div>
-              <button class="remove-btn" onclick="removeProduct(${i})">Видалити</button>
-            </div>
+                          </div>
           </div>`;
       });
       if (totalEl) totalEl.innerHTML = `Загалом: ${formatPrice(total)}`;
@@ -990,11 +1042,107 @@
       }
     };
 
+    /* ── DRAG & DROP ── */
+    const attrEsc = v => String(v ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    let currentDrag = null; // { src: "catalog" | "kp", id }
+
+    function startDrag(e, src) {
+      const el = e.currentTarget;
+      const id = el.dataset.id;
+      currentDrag = { src, id };
+      e.dataTransfer.effectAllowed = "all";
+      e.dataTransfer.setData("text/plain", id); // потрібно для Firefox
+      setTimeout(() => {
+        if (!currentDrag) return;
+        el.classList.add("dragging");
+        document.body.classList.add(src === "catalog" ? "drag-from-catalog" : "drag-from-kp");
+      }, 0);
+    }
+
+    function endDrag() {
+      currentDrag = null;
+      document.body.classList.remove("drag-from-catalog", "drag-from-kp");
+      document.querySelectorAll(".dragging, .over").forEach(el => el.classList.remove("dragging", "over"));
+    }
+
+    function addProductById(id) {
+      const product = products.find(p => String(p.ID) === String(id));
+      if (!product) return;
+      const existing = selected.find(p => String(p.ID) === String(id));
+      if (existing) existing.quantity = Number(existing.quantity || 1) + 1;
+      else selected.push({ ...product, quantity: 1, discount: "" });
+      renderKP();
+      renderProducts(window._displayedProducts || products);
+    }
+
+    function removeProductById(id) {
+      const idx = selected.findIndex(p => String(p.ID) === String(id));
+      if (idx === -1) return;
+      selected.splice(idx, 1);
+      renderKP();
+      renderProducts(window._displayedProducts || products);
+    }
+
+    function changeQty(index, delta) {
+      const item = selected[index];
+      if (!item) return;
+      item.quantity = Number(item.quantity || 1) + delta;
+      if (item.quantity <= 0) selected.splice(index, 1);
+      renderKP();
+      renderProducts(window._displayedProducts || products);
+    }
+
+    function setupDragAndDrop() {
+      const right = document.querySelector(".right");
+      const left = document.querySelector(".left");
+      const kpItems = document.getElementById("kpItems");
+
+      // Права панель (КП): приймає картки з каталогу
+      right.addEventListener("dragover", e => {
+        if (!currentDrag) return;
+        e.preventDefault(); // інакше поля вводу прийняли б текст
+        const ok = currentDrag.src === "catalog";
+        e.dataTransfer.dropEffect = ok ? "copy" : "none";
+        if (ok) kpItems.classList.add("over");
+      });
+      right.addEventListener("dragleave", e => {
+        if (!right.contains(e.relatedTarget)) kpItems.classList.remove("over");
+      });
+      right.addEventListener("drop", e => {
+        if (!currentDrag) return;
+        e.preventDefault();
+        if (currentDrag.src === "catalog") addProductById(currentDrag.id);
+        endDrag();
+      });
+
+      // Ліва панель (каталог): приймає картки з КП — це видалення
+      left.addEventListener("dragover", e => {
+        if (!currentDrag) return;
+        e.preventDefault();
+        const ok = currentDrag.src === "kp";
+        e.dataTransfer.dropEffect = ok ? "move" : "none";
+        if (ok) left.classList.add("over");
+      });
+      left.addEventListener("dragleave", e => {
+        if (!left.contains(e.relatedTarget)) left.classList.remove("over");
+      });
+      left.addEventListener("drop", e => {
+        if (!currentDrag) return;
+        e.preventDefault();
+        if (currentDrag.src === "kp") removeProductById(currentDrag.id);
+        endDrag();
+      });
+
+      document.addEventListener("dragend", endDrag);
+    }
+
     /* ── INIT ── */
     const dateInput = document.getElementById("clientDate");
     if (!dateInput.value) {
       dateInput.value = new Date().toISOString().split("T")[0];
     }
+
+    setupDragAndDrop();
 
     const urlParams = new URLSearchParams(location.search);
     const resetParam = urlParams.get("reset");
