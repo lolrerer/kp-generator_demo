@@ -34,16 +34,19 @@
 
     .topbar {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 14px 16px;
       margin-bottom: 30px;
     }
 
     .logo { font-size: 28px; font-weight: 700; color: var(--primary); }
 
     .search {
-      width: 320px;
+      flex: 1 1 240px;
+      min-width: 200px;
+      max-width: 420px;
       padding: 14px 18px;
       border: none;
       border-radius: 14px;
@@ -156,7 +159,8 @@
     }
     .download-btn:hover { background: var(--primary); color: white; }
 
-    .logo-img { height: 56px; width: auto; max-width: 100%; object-fit: contain; display: block; }
+    .logo { flex: 0 0 auto; }
+    .logo-img { height: 64px; width: auto; max-width: none; display: block; }
 
     .card-actions { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
 
@@ -204,9 +208,9 @@
       .container { flex-direction: column; }
       .left, .right { width: 100%; }
       .right { height: auto; position: static; }
-      .search { width: 100%; }
+      .search { max-width: none; }
       .topbar { flex-wrap: wrap; }
-      .logo-img { height: 44px; }
+      .logo-img { height: 56px; }
     }
 
     /* ── DRAG & DROP ── */
