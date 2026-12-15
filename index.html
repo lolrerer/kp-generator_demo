@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Uhoda</title>
+  <title>UHODA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
@@ -44,9 +44,10 @@
     .logo { font-size: 28px; font-weight: 700; color: var(--primary); }
 
     .search {
+      order: 2;
       flex: 1 1 240px;
       min-width: 200px;
-      max-width: 420px;
+      max-width: none;
       padding: 14px 18px;
       border: none;
       border-radius: 14px;
@@ -148,7 +149,7 @@
     }
     .info-btn:active { transform: translateY(0); }
 
-    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; order: 3; }
 
     .download-btn {
       margin-top: 20px; width: 100%; min-height: 56px; padding: 0 16px;
@@ -160,7 +161,7 @@
     .download-btn:hover { background: var(--primary); color: white; }
 
     .logo { flex: 0 0 auto; }
-    .logo-img { height: 64px; width: auto; max-width: none; display: block; }
+    .logo-img { height: 88px; width: auto; max-width: none; display: block; }
 
     .card-actions { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
 
@@ -189,7 +190,7 @@
     /* ── LOGIN / REGISTER ── */
     .login-page { width: 100%; height: 100vh; display: flex; justify-content: center; align-items: center; background: var(--bg); }
     .login-card { width: 380px; background: var(--surface); padding: 40px; border-radius: 18px; box-shadow: 0 15px 40px rgba(0,0,0,.08); text-align: center; }
-    .login-logo { width: 270px; max-width: 100%; margin-bottom: 24px; }
+    .login-logo { width: 170px; max-width: 100%; margin-bottom: 24px; }
     .login-card h2 { color: var(--primary); margin-bottom: 8px; }
     .login-card p { color: var(--muted); margin-bottom: 25px; }
     .login-card input { width: 100%; box-sizing: border-box; padding: 12px; margin-bottom: 15px; border: 1px solid var(--border); border-radius: 10px; font-family: inherit; font-size: 14px; }
@@ -210,7 +211,7 @@
       .right { height: auto; position: static; }
       .search { max-width: none; }
       .topbar { flex-wrap: wrap; }
-      .logo-img { height: 56px; }
+      .logo-img { height: 72px; }
     }
 
     /* ── DRAG & DROP ── */
@@ -222,7 +223,7 @@
     .kp-item:active { cursor: grabbing; }
     .kp-info { padding-right: 18px; }
 
-    .kp-items { border-radius: 14px; transition: background .15s, outline-color .15s; }
+    .kp-items { position: relative; padding-top: 10px; border-radius: 14px; transition: background .15s, outline-color .15s; }
     body.drag-from-catalog .kp-items {
       outline: 2px dashed var(--accent); outline-offset: 4px;
       background: rgba(62,106,138,0.06);
@@ -244,6 +245,16 @@
       box-shadow: 0 10px 30px rgba(0,0,0,.25); pointer-events: none;
     }
     body.drag-from-kp .drop-banner { display: block; }
+    body.drag-from-kp.kp-reordering .drop-banner { display: none; }
+    body.drag-from-kp.kp-reordering .left { outline: none; background: none; }
+
+    .kp-item.drop-before::before,
+    .kp-item.drop-after::after {
+      content: ""; position: absolute; left: 0; right: 0; height: 4px;
+      border-radius: 2px; background: var(--primary); pointer-events: none;
+    }
+    .kp-item.drop-before::before { top: -9px; }
+    .kp-item.drop-after::after { bottom: -9px; }
 
     .kp-remove-x {
       position: absolute; top: 8px; right: 8px;
@@ -399,7 +410,7 @@
         <div class="topbar">
 
           <div class="logo">
-            <img src="assets/logo.png" alt="OfferDesk" class="logo-img">
+            <img src="assets/logo.png" alt="UHODA" class="logo-img">
           </div>
 
           <div class="topbar-actions">
@@ -517,7 +528,7 @@
               <div class="im-ico ic-r">🔒</div>
               <div class="im-txt">
                 <h5>Назва застосунку</h5>
-                <p>«OfferDesk» у вкладці браузера, на сторінці входу і в шапці — замінюється на назву вашої компанії.</p>
+                <p>«UHODA» у вкладці браузера, на сторінці входу і в шапці — замінюється на назву вашої компанії.</p>
                 <span class="im-tag t-r">Змінюється</span>
               </div>
             </div>
@@ -889,6 +900,7 @@
       } else {
         selected.push({ ...product, quantity: 1, discount: "" });
       }
+      pendingScrollId = product.ID;
       renderKP();
       renderProducts(window._displayedProducts || products);
     }
@@ -918,7 +930,8 @@
         if (totalEl) totalEl.innerHTML = "Загалом: 0 UAH";
         return;
       }
-      el.innerHTML = "";
+      const prevScroll = el.scrollTop;
+      let html = "";
       let total = 0;
       selected.forEach((p, i) => {
         const quantity = Number(p.quantity || 1);
@@ -927,7 +940,7 @@
         const priceWithDiscount = getDiscountedPrice(price, discount);
         const itemTotal = priceWithDiscount * quantity;
         total += itemTotal;
-        el.innerHTML += `
+        html += `
           <div class="kp-item" draggable="true" data-id="${attrEsc(p.ID)}" ondragstart="startDrag(event,'kp')">
             <button class="kp-remove-x" title="Видалити з КП" onclick="removeProduct(${i})">✕</button>
             <img src="${p.Photo}" draggable="false" />
@@ -958,6 +971,12 @@
                           </div>
           </div>`;
       });
+      el.innerHTML = html;
+      el.scrollTop = prevScroll; // перемальовування не скидає прокрутку
+      if (pendingScrollId !== null) {
+        scrollKpTo(pendingScrollId); // автопрокрутка до щойно доданого товару
+        pendingScrollId = null;
+      }
       if (totalEl) totalEl.innerHTML = `Загалом: ${formatPrice(total)}`;
     }
 
@@ -1049,6 +1068,54 @@
     /* ── DRAG & DROP ── */
     const attrEsc = v => String(v ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
     let currentDrag = null; // { src: "catalog" | "kp", id }
+    let pendingScrollId = null; // товар, до якого треба прокрутити список КП
+
+    // Прокрутити список КП так, щоб товар з цим ID було видно
+    function scrollKpTo(id) {
+      const c = document.getElementById("kpItems");
+      const el = [...c.querySelectorAll(".kp-item")].find(x => x.dataset.id === String(id));
+      if (!el) return;
+      const top = el.offsetTop;
+      const bottom = top + el.offsetHeight;
+      if (bottom > c.scrollTop + c.clientHeight) {
+        c.scrollTo({ top: bottom - c.clientHeight + 12, behavior: "smooth" });
+      } else if (top < c.scrollTop) {
+        c.scrollTo({ top: Math.max(0, top - 12), behavior: "smooth" });
+      }
+    }
+
+    // Над якою карткою КП курсор і чи в нижній її половині
+    function getDropTarget(e) {
+      const el = e.target.closest ? e.target.closest(".kp-item") : null;
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { id: el.dataset.id, after: e.clientY > r.top + r.height / 2, el };
+    }
+
+    function clearDropMarks() {
+      document.querySelectorAll(".drop-before, .drop-after")
+        .forEach(x => x.classList.remove("drop-before", "drop-after"));
+    }
+
+    function markDrop(t) {
+      clearDropMarks();
+      if (t) t.el.classList.add(t.after ? "drop-after" : "drop-before");
+    }
+
+    // Змінити порядок: перенести картку id перед/після картки target
+    function moveSelected(id, t) {
+      if (t && t.id === String(id)) return;
+      const from = selected.findIndex(p => String(p.ID) === String(id));
+      if (from === -1) return;
+      const [item] = selected.splice(from, 1);
+      let to = selected.length;
+      if (t) {
+        const ti = selected.findIndex(p => String(p.ID) === String(t.id));
+        if (ti !== -1) to = ti + (t.after ? 1 : 0);
+      }
+      selected.splice(to, 0, item);
+      renderKP();
+    }
 
     function startDrag(e, src) {
       const el = e.currentTarget;
@@ -1065,16 +1132,26 @@
 
     function endDrag() {
       currentDrag = null;
-      document.body.classList.remove("drag-from-catalog", "drag-from-kp");
-      document.querySelectorAll(".dragging, .over").forEach(el => el.classList.remove("dragging", "over"));
+      document.body.classList.remove("drag-from-catalog", "drag-from-kp", "kp-reordering");
+      document.querySelectorAll(".dragging, .over, .drop-before, .drop-after")
+        .forEach(el => el.classList.remove("dragging", "over", "drop-before", "drop-after"));
     }
 
-    function addProductById(id) {
+    function addProductById(id, target) {
       const product = products.find(p => String(p.ID) === String(id));
       if (!product) return;
       const existing = selected.find(p => String(p.ID) === String(id));
-      if (existing) existing.quantity = Number(existing.quantity || 1) + 1;
-      else selected.push({ ...product, quantity: 1, discount: "" });
+      if (existing) {
+        existing.quantity = Number(existing.quantity || 1) + 1;
+      } else {
+        let pos = selected.length;
+        if (target) {
+          const ti = selected.findIndex(p => String(p.ID) === String(target.id));
+          if (ti !== -1) pos = ti + (target.after ? 1 : 0);
+        }
+        selected.splice(pos, 0, { ...product, quantity: 1, discount: "" });
+      }
+      pendingScrollId = id;
       renderKP();
       renderProducts(window._displayedProducts || products);
     }
@@ -1101,21 +1178,40 @@
       const left = document.querySelector(".left");
       const kpItems = document.getElementById("kpItems");
 
-      // Права панель (КП): приймає картки з каталогу
+      // Права панель (КП): приймає картки з каталогу і дозволяє міняти порядок
       right.addEventListener("dragover", e => {
         if (!currentDrag) return;
         e.preventDefault(); // інакше поля вводу прийняли б текст
-        const ok = currentDrag.src === "catalog";
-        e.dataTransfer.dropEffect = ok ? "copy" : "none";
-        if (ok) kpItems.classList.add("over");
+        const inList = !!(e.target.closest && e.target.closest("#kpItems"));
+        const t = getDropTarget(e);
+
+        if (currentDrag.src === "catalog") {
+          e.dataTransfer.dropEffect = "copy";
+          kpItems.classList.add("over");
+          clearDropMarks();
+        } else if (inList) {
+          e.dataTransfer.dropEffect = "move";
+          document.body.classList.add("kp-reordering");
+          markDrop(t && t.id !== currentDrag.id ? t : null);
+        } else {
+          e.dataTransfer.dropEffect = "none";
+          clearDropMarks();
+        }
       });
       right.addEventListener("dragleave", e => {
-        if (!right.contains(e.relatedTarget)) kpItems.classList.remove("over");
+        if (!right.contains(e.relatedTarget)) {
+          kpItems.classList.remove("over");
+          document.body.classList.remove("kp-reordering");
+          clearDropMarks();
+        }
       });
       right.addEventListener("drop", e => {
         if (!currentDrag) return;
         e.preventDefault();
+        const t = getDropTarget(e);
+        const inList = !!(e.target.closest && e.target.closest("#kpItems"));
         if (currentDrag.src === "catalog") addProductById(currentDrag.id);
+        else if (inList) moveSelected(currentDrag.id, t);
         endDrag();
       });
 
@@ -1125,7 +1221,10 @@
         e.preventDefault();
         const ok = currentDrag.src === "kp";
         e.dataTransfer.dropEffect = ok ? "move" : "none";
-        if (ok) left.classList.add("over");
+        if (ok) {
+          left.classList.add("over");
+          document.body.classList.remove("kp-reordering");
+        }
       });
       left.addEventListener("dragleave", e => {
         if (!left.contains(e.relatedTarget)) left.classList.remove("over");
