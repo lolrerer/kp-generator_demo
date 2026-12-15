@@ -762,8 +762,19 @@
     function getDiscountedPrice(price, discount) {
       return price - (price * discount / 100);
     }
+    // Блок ціни картки КП (ціна + ціна зі знижкою, якщо вона є)
+    function kpPriceHtml(p) {
+      const price = parsePrice(p.Price || p.price);
+      const discount = Number(String(p.discount || 0).replace(",", ".")) || 0;
+      const priceWithDiscount = getDiscountedPrice(price, discount);
+      return `${formatPrice(price)}${discount > 0 ? `<div class="kp-discount-price">${formatPrice(priceWithDiscount)} зі знижкою</div>` : ""}`;
+    }
     window.updateDiscount = function (index, value) {
       selected[index].discount = value;
+      // оновлюємо тільки цю картку, щоб не збивати фокус і перетягування
+      const card = document.querySelectorAll("#kpItems .kp-item")[index];
+      const priceEl = card && card.querySelector(".kp-price");
+      if (priceEl) priceEl.innerHTML = kpPriceHtml(selected[index]);
     };
 
     function parseCSV(text) {
@@ -947,10 +958,7 @@
             <div class="kp-info">
               <div class="kp-name">${p.Name}</div>
               <div>${p.Country}</div>
-              <div class="kp-price">
-                ${formatPrice(price)}
-                ${discount > 0 ? `<div class="kp-discount-price">${formatPrice(priceWithDiscount)} зі знижкою</div>` : ""}
-              </div>
+              <div class="kp-price">${kpPriceHtml(p)}</div>
               <div class="kp-qty-row">
                 <button class="qty-btn qty-btn-sm" onclick="changeQty(${i}, -1)">−</button>
                 <span class="kp-qty-num">${quantity}</span>
@@ -964,7 +972,7 @@
                   onmousedown="this.closest('.kp-item').draggable=false"
                   onfocus="this.select()"
                   oninput="updateDiscount(${i}, this.value)"
-                  onblur="renderKP()"
+                  onblur="this.closest('.kp-item').draggable=true"
                   class="discount-input" />
                 <span>%</span>
               </div>
@@ -1127,10 +1135,39 @@
         if (!currentDrag) return;
         el.classList.add("dragging");
         document.body.classList.add(src === "catalog" ? "drag-from-catalog" : "drag-from-kp");
+        if (src === "kp") startAutoScroll();
       }, 0);
     }
 
+    // Автопрокрутка списку КП, поки картку тягнуть біля верхнього/нижнього краю
+    let dragX = 0, dragY = 0, autoScrollTimer = null;
+    document.addEventListener("dragover", e => { dragX = e.clientX; dragY = e.clientY; }, true);
+
+    function startAutoScroll() {
+      stopAutoScroll();
+      autoScrollTimer = setInterval(() => {
+        if (!currentDrag || currentDrag.src !== "kp") return;
+        const c = document.getElementById("kpItems");
+        const panel = document.querySelector(".right").getBoundingClientRect();
+        if (dragX < panel.left || dragX > panel.right) return; // курсор не над правою панеллю
+        const r = c.getBoundingClientRect();
+        const zone = 90, maxSpeed = 22;
+        if (dragY < r.top + zone) {
+          const depth = Math.min(1, (r.top + zone - dragY) / zone); // 0..1, поза списком = 1
+          c.scrollTop -= Math.ceil(depth * maxSpeed);
+        } else if (dragY > r.bottom - zone) {
+          const depth = Math.min(1, (dragY - (r.bottom - zone)) / zone);
+          c.scrollTop += Math.ceil(depth * maxSpeed);
+        }
+      }, 16);
+    }
+    function stopAutoScroll() {
+      if (autoScrollTimer) clearInterval(autoScrollTimer);
+      autoScrollTimer = null;
+    }
+
     function endDrag() {
+      stopAutoScroll();
       currentDrag = null;
       document.body.classList.remove("drag-from-catalog", "drag-from-kp", "kp-reordering");
       document.querySelectorAll(".dragging, .over, .drop-before, .drop-after")
