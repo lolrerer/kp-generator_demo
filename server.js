@@ -12,7 +12,7 @@ import ImageModule from "docxtemplater-image-module-free";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
-console.log("✅ OfferDesk server is running");
+console.log("✅ UHODA server is running");
 
 const app = express();
 
@@ -75,7 +75,7 @@ function findUserByEmail(email) {
 // бо йде через HTTPS, а не через SMTP-порти, які Render блокує).
 const BREVO_API_KEY = process.env.BREVO_API_KEY;
 const MAIL_FROM_EMAIL = process.env.MAIL_FROM_EMAIL; // має бути підтверджений у Brevo
-const MAIL_FROM_NAME = process.env.MAIL_FROM_NAME || "OfferDesk";
+const MAIL_FROM_NAME = process.env.MAIL_FROM_NAME || "UHODA";
 
 const mailer = {
   async sendMail({ to, subject, html }) {
@@ -107,6 +107,23 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const escapeHtml = (str) =>
   String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// Лист «реєстрацію підтверджено» (помилка відправки йде лише в лог, не ламає відповідь)
+function sendWelcomeEmail(email) {
+  return mailer
+    .sendMail({
+      to: email,
+      subject: "Реєстрацію підтверджено — UHODA",
+      html: `<p>Вітаємо! Ваш акаунт UHODA активовано.</p>
+             <p><b>Логін:</b> ${escapeHtml(email)}<br>
+             <b>Пароль:</b> той, який ви вказали під час реєстрації.</p>
+             <p>З міркувань безпеки пароль ніде не зберігається у відкритому вигляді
+             і не надсилається поштою. Якщо ви його забули — натисніть
+             «Забули пароль?» на сторінці входу.</p>
+             <p><a href="${FRONTEND_URL}">Перейти до входу</a></p>`,
+    })
+    .catch((e) => console.error("WELCOME MAIL ERROR:", e));
+}
 
 // ---------------------------------------------------------------------
 // AUTH ROUTES
@@ -145,7 +162,7 @@ app.post("/register", async (req, res) => {
         await mailer.sendMail({
           from: process.env.SMTP_FROM || process.env.SMTP_USER,
           to: email,
-          subject: "Підтвердіть email — OfferDesk",
+          subject: "Підтвердіть email — UHODA",
           html: `<p>Вітаємо!</p>
                  <p>Щоб активувати акаунт, натисніть:
                  <a href="${link}">Підтвердити email</a></p>`,
@@ -161,6 +178,7 @@ app.post("/register", async (req, res) => {
       return res.json({ success: true, message: "Лист для підтвердження надіслано на пошту" });
     }
 
+    sendWelcomeEmail(email);
     res.json({ success: true, message: "Реєстрація успішна. Тепер увійдіть." });
   } catch (err) {
     console.error("REGISTER ERROR:", err);
@@ -178,20 +196,7 @@ app.get("/verify", (req, res) => {
   user.verifyToken = null;
   saveUsers(users);
 
-  // лист-підтвердження реєстрації (не блокує відповідь, помилка лише в лог)
-  mailer
-    .sendMail({
-      to: user.email,
-      subject: "Реєстрацію підтверджено — OfferDesk",
-      html: `<p>Вітаємо! Ваш акаунт OfferDesk активовано.</p>
-             <p><b>Логін:</b> ${escapeHtml(user.email)}<br>
-             <b>Пароль:</b> той, який ви вказали під час реєстрації.</p>
-             <p>З міркувань безпеки пароль ніде не зберігається у відкритому вигляді
-             і не надсилається поштою. Якщо ви його забули — натисніть
-             «Забули пароль?» на сторінці входу.</p>
-             <p><a href="${FRONTEND_URL}">Перейти до входу</a></p>`,
-    })
-    .catch((e) => console.error("WELCOME MAIL ERROR:", e));
+  sendWelcomeEmail(user.email);
 
   res.redirect(`${FRONTEND_URL}?verified=1`);
 });
@@ -262,7 +267,7 @@ app.post("/forgot-password", async (req, res) => {
       await mailer.sendMail({
         from: process.env.SMTP_FROM || process.env.SMTP_USER,
         to: email,
-        subject: "Скидання пароля — OfferDesk",
+        subject: "Скидання пароля — UHODA",
         html: `<p>Ви запросили скидання пароля.</p>
                <p><a href="${link.toString()}">Встановити новий пароль</a></p>
                <p>Посилання діє 1 годину. Якщо це були не ви — просто ігноруйте цей лист.</p>`,
@@ -505,6 +510,7 @@ app.post("/generate", requireAuth, async (req, res) => {
         finalPrice: formatPrice(priceWithDiscountNumber),
 
         total: formatPrice(priceWithDiscountNumber * quantity),
+        totalOriginal: formatPrice(priceNumber * quantity),
 
         discountRows:
           discount > 0
@@ -513,6 +519,7 @@ app.post("/generate", requireAuth, async (req, res) => {
                   discountText: "Знижка",
                   discountLabel: discount + "%",
                   priceWithDiscount: formatPrice(priceWithDiscountNumber),
+                  totalWithDiscount: formatPrice(priceWithDiscountNumber * quantity),
                 },
               ]
             : [],
@@ -582,7 +589,7 @@ app.post("/generate", requireAuth, async (req, res) => {
 const PORT = process.env.PORT || 3001;
 
 const server = app.listen(PORT, () => {
-  console.log(`🚀 OfferDesk server running on http://localhost:${PORT}`);
+  console.log(`🚀 UHODA server running on http://localhost:${PORT}`);
 });
 
 server.on("error", (err) => {
